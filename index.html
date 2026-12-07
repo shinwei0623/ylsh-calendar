@@ -7,7 +7,7 @@
   
   <!-- Open Graph 標籤 -->
   <meta property="og:title" content="宜中行事曆" />
-  <meta property="og:description" content="國立宜蘭高級中學 115 學年度校曆、段考倒數與重要時程查詢" />
+  <meta property="og:description" content="國立宜蘭高級中學 校曆、段考倒數與重要時程查詢" />
   <meta property="og:image" content="./public/og.jpg" />
 
   <!-- Tailwind CSS -->
@@ -28,7 +28,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useMemo } = React;
+    const { useState, useMemo, useEffect } = React;
 
     const CATEGORY_CONFIG = {
       exam: { label: '段考／模考', bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
@@ -83,6 +83,31 @@
       { id: 'e41', title: '大學博覽會', startDate: '2027-01-25', category: 'senior', description: '地點：育德堂', isMilestone: false },
       { id: 'e42', title: '115 學年度第二學期開學日', startDate: '2027-02-11', category: 'admin', description: '', isMilestone: true },
     ];
+
+
+    const SCHOOL_CALENDAR_FEED = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlw84Z97DZuk_Qg5mWAO10ikVTU7lNcbjCPJdbFnMBcUAApRHnZK-bReCfv3ocaSRe9UTAF1uJ6REX/pub?gid=1449670637&single=true&output=csv";
+    function parseSchoolCalendarCsv(input) {
+      const records=[];let row=[], field='', quoted=false;
+      const csv=input.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');
+      for(let i=0;i<csv.length;i++){
+        const c=csv[i];
+        if(c==='"'){
+          if(quoted&&csv[i+1]==='"'){field+='"';i++;}
+          else if(quoted||!field)quoted=!quoted;
+          else field+=c;
+        } else if(!quoted&&(c===','||c==='\n')){
+          row.push(field);field='';
+          if(c==='\n'){records.push(row);row=[];}
+        } else field+=c;
+      }
+      if(quoted)throw new Error('Incomplete CSV');
+      if(field||row.length)records.push(row.concat(field));
+      if((records.shift()||[]).join(',')!=='start_date,end_date,title,category,description,milestone')throw new Error('Unexpected calendar schema');
+      return records.filter(r=>r.some(Boolean)).map(([startDate,endDate,title,category,description,milestone],i)=>{
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!/^\d{4}-\d{2}-\d{2}$/.test(endDate)||endDate<startDate||!title||!Object.prototype.hasOwnProperty.call(CATEGORY_CONFIG,category))throw new Error('Invalid event');
+        return {id:[startDate,endDate,title,i].join('|'),startDate,endDate,title,category,description,isMilestone:/^true$/i.test(milestone)};
+      });
+    }
 
     function formatDateStr(date) {
       const y = date.getFullYear();
@@ -143,11 +168,21 @@
     }
 
     function App() {
-      const [events] = useState(INITIAL_EVENTS);
+      const [events,setEvents] = useState(INITIAL_EVENTS);
+      const [source,setSource] = useState('正在讀取校務資料…');
+      useEffect(() => {
+        const ctrl=new AbortController();
+        const timer=setTimeout(()=>ctrl.abort(),12000);
+        fetch(SCHOOL_CALENDAR_FEED,{cache:'no-store',signal:ctrl.signal})
+          .then(response=>{if(!response.ok)throw new Error('Calendar unavailable');return response.text();})
+          .then(parseSchoolCalendarCsv).then(rows=>{setEvents(rows);setSource('已連線：校務行事曆');})
+          .catch(()=>setSource('暫時無法同步，顯示備用校曆')).finally(()=>clearTimeout(timer));
+        return ()=>{clearTimeout(timer);ctrl.abort();};
+      },[]);
       const [searchQuery, setSearchQuery] = useState('');
       const [selectedCategory, setSelectedCategory] = useState('all');
       const [viewMode, setViewMode] = useState('grid');
-      const [activeDate, setActiveDate] = useState(new Date(2026, 9, 1)); // 2026 年 10 月
+      const [activeDate, setActiveDate] = useState(() => new Date());
 
       const todayStr = useMemo(() => formatDateStr(new Date()), []);
 
@@ -198,7 +233,7 @@
                 <div className="w-8 h-8 rounded-full bg-[#9e2a2b] flex items-center justify-center text-white font-bold text-sm shadow-sm">中</div>
                 <div>
                   <h1 className="text-lg font-black tracking-wider text-[#1e2d42]">宜中行事曆</h1>
-                  <p className="text-xs text-stone-500">國立宜蘭高級中學 · 115學年度</p>
+                  <p className="text-xs text-stone-500">國立宜蘭高級中學 · <span role="status">{source}</span></p>
                 </div>
               </div>
               <div className="flex items-center bg-stone-100 p-0.5 rounded-lg border border-stone-200">
@@ -268,7 +303,7 @@
                 <div className="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-stone-200">
                   <h2 className="font-bold text-[#1e2d42] font-mono">{activeDate.getFullYear()} 年 {activeDate.getMonth() + 1} 月</h2>
                   <div className="flex gap-1.5">
-                    <button onClick={() => setActiveDate(new Date(2026, 9, 1))} className="px-2.5 py-1 text-xs border border-stone-300 rounded font-medium">重置至 10 月</button>
+                    <button onClick={() => setActiveDate(new Date())} className="px-2.5 py-1 text-xs border border-stone-300 rounded font-medium">回到本月</button>
                     <button onClick={() => setActiveDate(new Date(activeDate.getFullYear(), activeDate.getMonth() - 1, 1))} className="px-2 py-1 border rounded text-xs">‹ 上個月</button>
                     <button onClick={() => setActiveDate(new Date(activeDate.getFullYear(), activeDate.getMonth() + 1, 1))} className="px-2 py-1 border rounded text-xs">下個月 ›</button>
                   </div>
