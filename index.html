@@ -36,6 +36,7 @@
       admin: { label: '教務／行政', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' },
       activity: { label: '活動／校慶', bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
       senior: { label: '高三升學', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
+      club: { label: '社團活動', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200' },
     };
 
     // 備用資料來源：國立宜蘭高級中學 115 學年度第一學期簡明行事曆（https://drive.google.com/file/d/1gxdMEJsrrEXbFTFw2eKVHORwV5mtu159/view）
@@ -83,6 +84,24 @@
       { id: 'e41', title: '大學博覽會', startDate: '2027-01-25', category: 'senior', description: '地點：育德堂', isMilestone: false },
       { id: 'e42', title: '115 學年度第二學期開學日', startDate: '2027-02-11', category: 'admin', description: '', isMilestone: true },
     ];
+
+    // 社團活動日期來源：國立宜蘭高級中學 115 學年度第一學期校務行事曆（https://drive.google.com/file/d/1ZFFq_wiaGaATKJtOMi76F8G8gxpXe-Iu/view）
+    // 同步的試算表若已有 category 為 club 的資料，就以試算表為準，不再加入這份清單。
+    const CLUB_EVENTS = [
+      { id: 'c1', title: '期初社長大會', startDate: '2026-08-31', category: 'club', description: '', isMilestone: false },
+      { id: 'c2', title: '社團選填', startDate: '2026-09-07', endDate: '2026-09-08', category: 'club', description: '', isMilestone: false },
+      { id: 'c3', title: '高一、高二社團活動 #1', startDate: '2026-09-23', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+      { id: 'c4', title: '高一、高二社團活動 #2', startDate: '2026-10-21', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+      { id: 'c5', title: '高一、高二社團活動 #3', startDate: '2026-11-04', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+      { id: 'c6', title: '高一、高二社團活動 #4', startDate: '2026-11-18', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+      { id: 'c7', title: '高一、高二社團活動 #5', startDate: '2026-12-09', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+      { id: 'c8', title: '高一、高二社團活動 #6', startDate: '2027-01-06', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
+    ];
+
+    function withClubEvents(list) {
+      if (list.some(ev => ev.category === 'club')) return list;
+      return [...list, ...CLUB_EVENTS].sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
 
 
     const SCHOOL_CALENDAR_FEED = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlw84Z97DZuk_Qg5mWAO10ikVTU7lNcbjCPJdbFnMBcUAApRHnZK-bReCfv3ocaSRe9UTAF1uJ6REX/pub?gid=1449670637&single=true&output=csv";
@@ -168,14 +187,14 @@
     }
 
     function App() {
-      const [events,setEvents] = useState(INITIAL_EVENTS);
+      const [events,setEvents] = useState(() => withClubEvents(INITIAL_EVENTS));
       const [source,setSource] = useState('正在讀取校務資料…');
       useEffect(() => {
         const ctrl=new AbortController();
         const timer=setTimeout(()=>ctrl.abort(),12000);
         fetch(SCHOOL_CALENDAR_FEED,{cache:'no-store',signal:ctrl.signal})
           .then(response=>{if(!response.ok)throw new Error('Calendar unavailable');return response.text();})
-          .then(parseSchoolCalendarCsv).then(rows=>{setEvents(rows);setSource('已連線：校務行事曆');})
+          .then(parseSchoolCalendarCsv).then(rows=>{setEvents(withClubEvents(rows));setSource('已連線：校務行事曆');})
           .catch(()=>setSource('暫時無法同步，顯示備用校曆')).finally(()=>clearTimeout(timer));
         return ()=>{clearTimeout(timer);ctrl.abort();};
       },[]);
@@ -372,6 +391,17 @@
                 className="text-[#1e2d42] font-semibold underline underline-offset-2 hover:text-[#9e2a2b]"
               >
                 國立宜蘭高級中學 115 學年度第一學期簡明行事曆
+              </a>
+            </p>
+            <p>
+              社團活動日期：
+              <a
+                href="https://drive.google.com/file/d/1ZFFq_wiaGaATKJtOMi76F8G8gxpXe-Iu/view"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1e2d42] font-semibold underline underline-offset-2 hover:text-[#9e2a2b]"
+              >
+                國立宜蘭高級中學 115 學年度第一學期校務行事曆
               </a>
             </p>
             <p>實際日期請以學校公告為準。</p>
