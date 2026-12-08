@@ -38,7 +38,7 @@
       senior: { label: '高三升學', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
     };
 
-    // 資料來源：國立宜蘭高級中學 115 學年度第一學期簡明行事曆（教務處公告版）
+    // 備用資料來源：國立宜蘭高級中學 115 學年度第一學期簡明行事曆（https://drive.google.com/file/d/1gxdMEJsrrEXbFTFw2eKVHORwV5mtu159/view）
     const INITIAL_EVENTS = [
       { id: 'e1', title: '新生訓練暨健康檢查', startDate: '2026-08-25', endDate: '2026-08-26', category: 'activity', description: '高一新生', isMilestone: false },
       { id: 'e2', title: '校務會議、各科教學研究會、全校研習', startDate: '2026-08-28', category: 'admin', description: '', isMilestone: false },
@@ -88,7 +88,7 @@
     const SCHOOL_CALENDAR_FEED = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlw84Z97DZuk_Qg5mWAO10ikVTU7lNcbjCPJdbFnMBcUAApRHnZK-bReCfv3ocaSRe9UTAF1uJ6REX/pub?gid=1449670637&single=true&output=csv";
     function parseSchoolCalendarCsv(input) {
       const records=[];let row=[], field='', quoted=false;
-      const csv=input.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');
+      const csv=input.replace(/^﻿/,'').replace(/\r\n/g,'\n');
       for(let i=0;i<csv.length;i++){
         const c=csv[i];
         if(c==='"'){
@@ -361,6 +361,21 @@
               </div>
             )}
           </main>
+
+          <footer className="max-w-4xl mx-auto px-4 pb-8 text-xs text-stone-500 space-y-1">
+            <p>
+              原始資料：
+              <a
+                href="https://drive.google.com/file/d/1gxdMEJsrrEXbFTFw2eKVHORwV5mtu159/view"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1e2d42] font-semibold underline underline-offset-2 hover:text-[#9e2a2b]"
+              >
+                國立宜蘭高級中學 115 學年度第一學期簡明行事曆
+              </a>
+            </p>
+            <p>實際日期請以學校公告為準。</p>
+          </footer>
         </div>
       );
     }
