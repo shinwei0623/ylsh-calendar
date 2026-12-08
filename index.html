@@ -88,7 +88,7 @@
     const SCHOOL_CALENDAR_FEED = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlw84Z97DZuk_Qg5mWAO10ikVTU7lNcbjCPJdbFnMBcUAApRHnZK-bReCfv3ocaSRe9UTAF1uJ6REX/pub?gid=1449670637&single=true&output=csv";
     function parseSchoolCalendarCsv(input) {
       const records=[];let row=[], field='', quoted=false;
-      const csv=input.replace(/^﻿/,'').replace(/\r\n/g,'\n');
+      const csv=input.replace(/^\\uFEFF/,'').replace(/\r\n/g,'\n');
       for(let i=0;i<csv.length;i++){
         const c=csv[i];
         if(c==='"'){
