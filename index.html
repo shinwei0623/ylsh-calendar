@@ -98,9 +98,10 @@
       { id: 'c8', title: '高一、高二社團活動 #6', startDate: '2027-01-06', category: 'club', description: '高三同時段為綜合活動', isMilestone: false },
     ];
 
+    // 一律依開始日期排序，試算表新增的列放在最後也能正確顯示順序。
     function withClubEvents(list) {
-      if (list.some(ev => ev.category === 'club')) return list;
-      return [...list, ...CLUB_EVENTS].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const merged = list.some(ev => ev.category === 'club') ? [...list] : [...list, ...CLUB_EVENTS];
+      return merged.sort((a, b) => a.startDate.localeCompare(b.startDate));
     }
 
 
